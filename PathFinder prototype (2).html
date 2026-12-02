@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PathFinder – embeddable admissions planner (prototype)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;600&family=Instrument+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#16202c;--mute:#556270;--line:#d9dee5;--ok:#1b7a4b;--warn:#a65f00;--bad:#b3261e;--p:#1e3a5f;--pt:#fff;--hf:'Newsreader',Georgia,serif;--bf:'Instrument Sans',system-ui,sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10151b;--card:#192029;--ink:#e8edf2;--mute:#9aa8b6;--line:#2c3744;--ok:#58c58d;--warn:#e5a54b;--bad:#ff8a80}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--bf)}
+h1,h2,h3{font-family:var(--hf);line-height:1.2;margin:.2em 0 .4em}
+:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+.nav{display:flex;gap:6px;padding:8px 16px;background:#0e1319;color:#fff;flex-wrap:wrap;align-items:center}
+.nav b{margin-right:auto;font-family:var(--hf)}
+.nav button{background:none;border:1px solid #475565;color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+.nav button[aria-pressed=true]{background:#fff;color:#0e1319}
+.site-h{background:var(--p);color:var(--pt);padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.site-h .logo{width:36px;height:36px;border-radius:50%;background:var(--pt);color:var(--p);display:grid;place-items:center;font:700 18px var(--hf)}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+.hero{padding:28px 0 12px}.hero h1{font-size:clamp(1.8rem,5vw,2.8rem);max-width:18ch}
+.grid{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:800px){.grid.two{grid-template-columns:1fr 1.6fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:.92rem}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:.88rem}
+.btn{background:var(--p);color:var(--pt);border:0;border-radius:6px;padding:11px 18px;font:600 1rem var(--bf);cursor:pointer;margin-top:14px}
+.btn.alt{background:none;color:var(--p);border:1px solid var(--p)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 140px}
+.note{color:var(--mute);font-size:.86rem}
+.badge{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:600;color:#fff}
+.b-Competitive,.b-Eligible{background:var(--ok)}.b-Borderline{background:var(--warn)}.b-Not{background:var(--bad)}
+.gap{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.tag{font-weight:600;min-width:70px}.met{color:var(--ok)}.part{color:var(--warn)}.miss{color:var(--bad)}
+ol.road{padding-left:20px}ol.road li{margin-bottom:10px}
+.chat{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:8px}
+.chat p{margin:4px 0}.chat .u{text-align:right;color:var(--mute)}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left}
+code,pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-size:.85rem}pre{padding:10px;overflow-x:auto}
+.hide{display:none}
+@media print{.nav,.site-h,.noprint{display:none!important}}
+</style></head><body>
+<div class="nav" role="navigation"><b>PathFinder prototype</b>
+<button id="t-demo" aria-pressed="true">University website demo</button>
+<button id="t-admin" aria-pressed="false">Admin dashboard</button></div>
+
+<main id="demo">
+<header class="site-h"><div class="logo" id="logo">N</div><strong id="uname" style="font:600 1.3rem var(--hf)"></strong>
+<span style="margin-left:auto" class="note"><label for="key" style="display:inline;color:inherit">Embed key:</label>
+<select id="key" style="width:auto;display:inline"></select></span></header>
+<div class="wrap"><section class="hero"><h1 id="welcome"></h1>
+<p class="note">This page imitates a university site. The widget below loads data and branding for the selected API key only.</p></section>
+<div id="pf-root" class="grid two" data-api-key="">
+<form class="card" id="form" aria-labelledby="pf-h"><h2 id="pf-h">Your profile</h2>
+<label for="lvl">Current education level</label><select id="lvl"><option>High school</option><option>Community college</option><option>Transfer</option><option>Undergraduate</option><option>Graduate</option></select>
+<div class="row"><div><label for="gpa">Grade / GPA</label><input id="gpa" type="number" step="0.01" value="3.3" required></div>
+<div><label for="scale">Scale</label><select id="scale"><option value="4">4.0 scale</option><option value="pct">Percentage</option><option value="10">10-point</option></select></div></div>
+<label for="prog">Target program</label><select id="prog"></select>
+<label for="minor">Optional minor</label><select id="minor"><option value="">None</option></select>
+<label for="courses">Courses and grades (one per line: CODE, grade)</label>
+<textarea id="courses" aria-describedby="ch" placeholder="MATH101, B"></textarea>
+<p class="note" id="ch">Use letters (A–D) or numbers (0–4). You can edit everything before comparing.</p>
+<button type="button" class="btn alt" id="parse">Upload transcript (demo: sample)</button>
+<div id="parsed" class="hide" role="status"></div>
+<label for="extras">Optional: test scores, activities, work, languages</label><input id="extras" placeholder="e.g. SAT 1250, robotics club">
+<fieldset class="card" style="margin-top:14px"><legend>Privacy</legend>
+<label style="font-weight:400"><input type="checkbox" id="nosave" style="width:auto" checked> Use without saving my data</label>
+<label style="font-weight:400"><input type="checkbox" id="consent" style="width:auto"> I agree to transcript processing. If saved, data is kept 30 days, visible only to <span class="uni"></span>, and deletable on request.</label>
+<p class="note">Designed to be GDPR/FERPA-ready: per-university isolation, minimal retention. Results are estimates, not admission decisions.</p></fieldset>
+<button class="btn" type="submit">Compare my standing</button></form>
+<div id="results"><div class="card"><h2>Your results will appear here</h2><p class="note">Fill in your profile and choose “Compare my standing”.</p></div></div>
+</div></div></main>
+
+<main id="admin" class="hide"><div class="wrap">
+<h1>University admin <span class="note">(mock login: admin@<span class="uni-d"></span>)</span></h1>
+<div class="grid two"><div class="card"><h2>API keys</h2><div id="keys"></div><button class="btn" id="genkey">Generate key</button>
+<h3 style="margin-top:20px">Embed snippet</h3><pre id="snip"></pre></div>
+<div class="card"><h2>Branding</h2><label for="bc">Primary color</label><input type="color" id="bc"><label for="bw">Welcome text</label><input id="bw">
+<label for="bf">Heading font</label><select id="bf"><option value="Newsreader">Newsreader</option><option value="Instrument Sans">Instrument Sans</option></select>
+<h3 style="margin-top:20px">Data upload (CSV)</h3><input type="file" id="csv" accept=".csv" aria-label="Upload admission statistics CSV"><p class="note" id="csvr">Columns: program, min_gpa, p25, median, p75, acceptance_rate. Mock: parsed in the browser only.</p></div></div>
+<div class="card" style="margin-top:16px"><h2>Analytics (anonymized, aggregated, mock)</h2><div id="an"></div></div>
+</div></main>
+
+<script>
+/* ===== Config: prompts & tool definitions (editable). LLM calls are mocked in this prototype ===== */
+const CONFIG={model:'claude-sonnet-4-6',
+ prompts:{transcript:'Extract courses and grades as JSON {courses:[{code,grade}]}.',explain:'Explain the deterministic result in plain language. Never invent numbers.',chat:'Answer ONLY from the supplied university data. If missing, say you do not know.'}};
+/* ===== Tenants: each API key maps to exactly one university ===== */
+const P=(id,name,min,p25,med,p75,rate,apps,ttd,ret,out,pre)=>({id,name,min,p25,med,p75,rate,apps,ttd,ret,out,pre:pre.map(s=>{const[c,n,g]=s.split(':');return{c,n,g:+g}})});
+const TENANTS={
+'pk_northbrook_demo':{name:'Northbrook University',mark:'N',color:'#1e3a5f',head:'Newsreader',welcome:'Find your route into Northbrook.',domain:'northbrook.example',
+ programs:[
+ P('cs','Computer Science',3.0,3.4,3.7,3.9,.18,2400,'4.2 yrs','94%','91% employed or in grad school within 6 months',['MATH101:Calculus I:2.7','CS101:Intro to Programming:3','MATH150:Discrete Mathematics:2.7']),
+ P('me','Mechanical Engineering',2.9,3.3,3.6,3.85,.27,1500,'4.4 yrs','92%','88% employed in 6 months',['MATH101:Calculus I:2.7','PHYS101:Physics I:2.7']),
+ P('bio','Biology',2.6,3.0,3.4,3.75,.41,1800,'4.0 yrs','90%','62% continue to graduate or medical school',['BIO101:General Biology:2.3','CHEM101:General Chemistry:2.3']),
+ P('bus','Business Administration',2.7,3.1,3.45,3.8,.46,3100,'4.0 yrs','91%','85% employed in 6 months',['ECON101:Microeconomics:2.3','STAT100:Statistics:2']),
+ P('psy','Psychology',2.5,2.9,3.3,3.7,.52,2000,'4.0 yrs','89%','55% continue to graduate study',['PSY101:Intro Psychology:2.3','STAT100:Statistics:2'])],
+ minors:['Mathematics','Economics','Philosophy'],sample:'MATH101, B\nCS101, A\nENG110, B\nSTAT100, C'},
+'pk_costalumen_demo':{name:'Costa Lumen Polytechnic',mark:'CL',color:'#0f766e',head:'Instrument Sans',welcome:'Your degree, planned step by step.',domain:'costalumen.example',
+ programs:[
+ P('ds','Data Science',2.8,3.2,3.55,3.85,.31,1700,'3.8 yrs','93%','90% employed in 6 months',['MAT120:Calculus A:2.5','INF110:Programming Basics:2.7','EST100:Statistics:2.5']),
+ P('nur','Nursing',3.1,3.5,3.75,3.95,.14,2600,'4.0 yrs','96%','97% licensed and employed in 6 months',['BIO130:Anatomy:3','QUI110:Chemistry:2.7','PSI100:Psychology:2.5']),
+ P('arq','Architecture',2.7,3.1,3.5,3.8,.33,900,'5.0 yrs','88%','80% employed in 6 months',['MAT120:Calculus A:2.0','DIB100:Drawing:2.7']),
+ P('env','Environmental Science',2.4,2.8,3.2,3.6,.58,1100,'4.0 yrs','90%','70% employed in 6 months',['BIO130:Anatomy:2','QUI110:Chemistry:2','EST100:Statistics:2']),
+ P('dd','Digital Design',2.3,2.8,3.3,3.7,.55,1300,'3.8 yrs','91%','76% employed in 6 months',['DIB100:Drawing:2.5','INF110:Programming Basics:2'])],
+ minors:['Sustainability','Entrepreneurship'],sample:'MAT120, A\nINF110, B\nEST100, C\nDIB100, A'}};
+const KEYS={'pk_northbrook_demo':true,'pk_costalumen_demo':true};
+let cur=Object.keys(TENANTS)[0];const T=()=>TENANTS[cur];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ===== Deterministic engine (no LLM) ===== */
+function norm(v,s){v=+v;if(s==='10')return Math.min(4,v/10*4);if(s==='pct')return v>=93?4:v>=85?3.5:v>=77?3:v>=70?2.3:v>=60?1.5:.5;return Math.min(4,v)}
+function gp(g){g=String(g).trim().toUpperCase();const m={A:4,'A-':3.7,'B+':3.3,B:3,'B-':2.7,'C+':2.3,C:2,'C-':1.7,D:1,F:0};return g in m?m[g]:(isNaN(+g)?null:+g)}
+function parseCourses(t){const o={};t.split('\n').forEach(l=>{const[a,b]=l.split(',');if(a&&b!=null){const g=gp(b);if(g!=null)o[a.trim().toUpperCase()]=g}});return o}
+function cdf(z){return .5*(1+Math.tanh(.79788456*(z+.044715*z**3)))}
+function assess(p,gpa,courses){
+ const gaps=p.pre.map(r=>{const g=courses[r.c];return g==null?{...r,s:'miss'}:g>=r.g?{...r,s:'met',got:g}:{...r,s:'part',got:g}});
+ const gpaS=gpa>=p.min?'met':gpa>=p.min-.2?'part':'miss';
+ const miss=gaps.filter(x=>x.s==='miss').length,part=gaps.filter(x=>x.s==='part').length;
+ let st;
+ if(miss||gpaS==='miss')st='Not yet eligible';else if(part||gpa<p.p25||gpaS==='part')st='Borderline';else if(gpa>=p.med)st='Competitive';else st='Eligible';
+ return{gaps,gpaS,st}}
+function roadmap(p,a,gpa){const r=[],u=T();
+ a.gaps.filter(x=>x.s==='miss').forEach(x=>r.push([`Take ${x.c} ${x.n} and earn at least ${x.g.toFixed(1)}`,'Required prerequisite for '+p.name,'Next term',`https://${u.domain}/courses/${x.c}`]));
+ a.gaps.filter(x=>x.s==='part').forEach(x=>r.push([`Retake ${x.c} ${x.n} (you have ${x.got.toFixed(1)}, need ${x.g.toFixed(1)})`,'Grade is below the program minimum','Next term',`https://${u.domain}/courses/${x.c}`]));
+ if(a.gpaS!=='met')r.push([`Raise your GPA to ${p.min.toFixed(1)}+`,`Program minimum is ${p.min.toFixed(1)}; you are at ${gpa.toFixed(2)}`,'Over 2 terms',`https://${u.domain}/support/advising`]);
+ if(a.st==='Not yet eligible'){const alt=u.programs.filter(q=>q.id!==p.id&&assess(q,gpa,parseCourses($('courses').value)).st!=='Not yet eligible')[0];
+  r.push([alt?`Consider ${alt.name}, where you already meet the requirements`:'Talk to an advisor about bridge programs','Alternative pathway',alt?'Apply this cycle':'This month',`https://${u.domain}/programs/${alt?alt.id:'bridge'}`])}
+ else{r.push(['Choose electives that fit '+p.name,'Strengthens your application','Before applying',`https://${u.domain}/programs/${p.id}`]);r.push(['Prepare your application','Check deadlines on the admissions page','Per cycle',`https://${u.domain}/admissions`])}
+ return r}
+
+/* ===== Rendering ===== */
+function applyTenant(){const u=T();const r=document.documentElement.style;
+ r.setProperty('--p',u.color);r.setProperty('--hf',`'${u.head}',Georgia,serif`);
+ $('uname').textContent=u.name;$('logo').textContent=u.mark;$('welcome').textContent=u.welcome;
+ document.querySelectorAll('.uni').forEach(e=>e.textContent=u.name);document.querySelectorAll('.uni-d').forEach(e=>e.textContent=u.domain);
+ $('pf-root').dataset.apiKey=cur;
+ $('prog').innerHTML=u.programs.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+ $('minor').innerHTML='<option value="">None</option>'+u.minors.map(m=>`<option>${esc(m)}</option>`).join('');
+ $('courses').value='';$('parsed').className='hide';
+ $('results').innerHTML='<div class="card"><h2>Your results will appear here</h2><p class="note">Fill in your profile and choose “Compare my standing”.</p></div>';
+ $('bc').value=u.color;$('bw').value=u.welcome;$('bf').value=u.head;snip();$('keys').innerHTML=keysHtml();}
+function chart(p,g){const x=v=>20+(v-2)/2*560;
+ return `<svg viewBox="0 0 600 90" role="img" aria-label="Your GPA ${g.toFixed(2)} compared with admitted students: middle half ${p.p25} to ${p.p75}, median ${p.med}, minimum ${p.min}" style="width:100%">
+ <line x1="20" x2="580" y1="45" y2="45" stroke="var(--line)" stroke-width="2"/>
+ <rect x="${x(p.p25)}" y="30" width="${x(p.p75)-x(p.p25)}" height="30" fill="var(--p)" opacity=".28"/>
+ <line x1="${x(p.med)}" x2="${x(p.med)}" y1="26" y2="64" stroke="var(--p)" stroke-width="3"/>
+ <line x1="${x(p.min)}" x2="${x(p.min)}" y1="26" y2="64" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4"/>
+ <circle cx="${x(Math.max(2,g))}" cy="45" r="9" fill="var(--ink)"/>
+ <text x="${x(Math.max(2,g))}" y="16" text-anchor="middle" font-size="13" fill="var(--ink)">You ${g.toFixed(2)}</text>
+ <text x="${x(p.med)}" y="82" text-anchor="middle" font-size="12" fill="var(--mute)">Median ${p.med}</text>
+ <text x="${x(p.min)}" y="82" text-anchor="middle" font-size="12" fill="var(--bad)">Min ${p.min}</text></svg>`}
+const lab={met:'Met',part:'Partly met',miss:'Missing'};
+function compare(e){e.preventDefault();
+ const u=T(),p=u.programs.find(q=>q.id===$('prog').value),gpa=norm($('gpa').value,$('scale').value),c=parseCourses($('courses').value);
+ if(!$('nosave').checked&&!$('consent').checked){$('results').innerHTML='<div class="card" role="alert"><h2>Consent needed</h2><p>Tick consent to save data, or choose “Use without saving my data”.</p></div>';return}
+ const a=assess(p,gpa,c),rm=roadmap(p,a,gpa);
+ const share=Math.round(p.apps*(cdf((gpa+.2-p.med)/((p.p75-p.p25)/1.35))-cdf((gpa-.2-p.med)/((p.p75-p.p25)/1.35))));
+ const cls=a.st==='Not yet eligible'?'Not':a.st;
+ const why={'Competitive':'You meet every requirement and your GPA is at or above the typical admitted student.','Eligible':'You meet every requirement. Your GPA is below the median, so strengthening your application can help.','Borderline':'You meet the minimums, but a grade or your GPA is near or below the typical range.','Not yet eligible':'At least one requirement is missing. The roadmap shows how to close the gap.'}[a.st];
+ $('results').innerHTML=`<div class="card"><h2>${esc(p.name)} at ${esc(u.name)}</h2>
+ <span class="badge b-${cls}">${a.st}</span> <span class="note">Estimate only, not an admission decision.</span><p>${why}</p></div>
+ <div class="card" style="margin-top:16px"><h3>How you compare (admitted-student GPA, middle 50%: ${p.p25}–${p.p75})</h3>${chart(p,gpa)}
+ <table><tr><th>Acceptance rate</th><td>${Math.round(p.rate*100)}%</td><th>Time to degree</th><td>${p.ttd}</td></tr><tr><th>Retention</th><td>${p.ret}</td><th>Similar applicants (GPA ±0.2)</th><td>about ${share} of ${p.apps}</td></tr><tr><th>Graduate outcomes</th><td colspan="3">${esc(p.out)}</td></tr></table>
+ <p class="note">All figures come from ${esc(u.name)}’s uploaded data (mock historical statistics).</p></div>
+ <div class="card" style="margin-top:16px"><h3>Requirements check</h3>
+ <div class="gap"><span class="tag ${a.gpaS}">${lab[a.gpaS]}</span>Minimum GPA ${p.min.toFixed(1)} (you: ${gpa.toFixed(2)})</div>
+ ${a.gaps.map(x=>`<div class="gap"><span class="tag ${x.s}">${lab[x.s]}</span>${x.c} ${esc(x.n)}, min ${x.g.toFixed(1)}${x.got!=null?` (you: ${x.got.toFixed(1)})`:''}</div>`).join('')}</div>
+ <div class="card" style="margin-top:16px"><h3>Your roadmap</h3><ol class="road">${rm.map(s=>`<li><strong>${esc(s[0])}</strong><br><span class="note">${esc(s[1])} · ${esc(s[2])} · <a href="${s[3]}" onclick="return false">Learn more</a></span></li>`).join('')}</ol>
+ <button class="btn alt noprint" onclick="window.print()">Export roadmap as PDF</button></div>
+ <div class="card noprint" style="margin-top:16px"><h3>Ask a follow-up</h3><div class="chat" id="chat" aria-live="polite"><p>Ask about your results, for example “What if I retake CS101?”.</p></div>
+ <div class="row"><input id="q" aria-label="Your question"><button class="btn" id="ask" style="margin:0;flex:0 0 auto">Ask</button></div></div>`;
+ $('ask').onclick=()=>answer(p,gpa,c);$('q').onkeydown=k=>{if(k.key==='Enter'){k.preventDefault();answer(p,gpa,c)}};
+ $('results').scrollIntoView({behavior:'smooth'});logEvent(p.name,a)}
+function answer(p,gpa,c){const q=$('q').value.trim();if(!q)return;const l=q.toLowerCase();let r;
+ const code=Object.keys(Object.fromEntries(p.pre.map(x=>[x.c,1]))).find(k=>l.includes(k.toLowerCase()));
+ if(/retake|redo|improv/.test(l)&&code){const c2={...c,[code]:4},a=assess(p,gpa,c2);r=`If you earn an A in ${code}, that requirement would be met. Overall you would be “${a.st}” (GPA unchanged at ${gpa.toFixed(2)}; I can’t predict how it moves your GPA).`}
+ else if(/accept|admit|rate/.test(l))r=`The ${p.name} acceptance rate in ${T().name}’s data is ${Math.round(p.rate*100)}%.`;
+ else if(/time|long|years|degree/.test(l))r=`Average time to degree is ${p.ttd}.`;
+ else if(/retention|stay|drop/.test(l))r=`First-year retention is ${p.ret}.`;
+ else if(/job|career|outcome|salary|employ/.test(l))r=`Outcomes in the data: ${p.out}. I have no salary data.`;
+ else r=`I don’t have that in ${T().name}’s data. Please contact the admissions office.`;
+ $('chat').insertAdjacentHTML('beforeend',`<p class="u">${esc(q)}</p><p>${esc(r)}</p>`);$('q').value='';$('chat').scrollTop=1e5}
+
+/* ===== Admin (mock) ===== */
+const LOG={sessions:0,progs:{},gaps:{}};
+function logEvent(n,a){LOG.sessions++;LOG.progs[n]=(LOG.progs[n]||0)+1;a.gaps.filter(g=>g.s!=='met').forEach(g=>LOG.gaps[g.c]=(LOG.gaps[g.c]||0)+1);an()}
+function an(){const bar=(o)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="gap"><span style="flex:1">${esc(k)}</span><strong>${v}</strong></div>`).join('')||'<p class="note">No sessions yet. Run a comparison on the demo tab.</p>';
+ $('an').innerHTML=`<p><strong>${LOG.sessions}</strong> sessions this visit (mock baseline: 1,284 last month)</p><h3>Most-searched programs</h3>${bar(LOG.progs)}<h3>Common gaps</h3>${bar(LOG.gaps)}<p class="note">Mock drop-off: profile 100% → consent 82% → results 71% → chat 34%. Only aggregates are shown.</p>`}
+function keysHtml(){return Object.keys(KEYS).filter(k=>TENANTS[k]===T()||k.startsWith('pk_new')&&k.includes(cur)).map(k=>`<div class="gap"><code style="flex:1;word-break:break-all">${k}</code><span>${KEYS[k]?'Active':'Revoked'}</span><button class="btn alt" style="margin:0;padding:4px 10px" data-k="${k}">${KEYS[k]?'Revoke':'Restore'}</button></div>`).join('')}
+function snip(){$('snip').textContent=`<script src="https://cdn.pathfinder.example/widget.js" async><\/script>\n<div id="pathfinder" data-api-key="${cur}"></div>`}
+
+/* ===== Wire up ===== */
+const sel=$('key');sel.innerHTML=Object.keys(TENANTS).map(k=>`<option value="${k}">${esc(TENANTS[k].name)} (${k})</option>`).join('');
+sel.onchange=()=>{cur=sel.value;applyTenant()};
+$('form').onsubmit=compare;
+$('parse').onclick=()=>{$('parsed').className='note';$('parsed').textContent='Parsing transcript…';
+ setTimeout(()=>{$('courses').value=T().sample;$('parsed').textContent='Transcript read. Check the courses below and fix anything that looks wrong. (Prototype: sample data; the real flow sends the file to Claude and validates the JSON.)'},600)};
+$('genkey').onclick=()=>{const k='pk_new_'+cur.slice(3,9)+'_'+Math.random().toString(36).slice(2,8);KEYS[k]=true;TENANTS[k]=T();$('keys').innerHTML=keysHtml()};
+$('keys').onclick=e=>{const k=e.target.dataset.k;if(k){KEYS[k]=!KEYS[k];$('keys').innerHTML=keysHtml()}};
+$('bc').oninput=()=>{T().color=$('bc').value;applyTenantStyle()};
+$('bw').oninput=()=>{T().welcome=$('bw').value;$('welcome').textContent=$('bw').value};
+$('bf').onchange=()=>{T().head=$('bf').value;applyTenantStyle()};
+function applyTenantStyle(){document.documentElement.style.setProperty('--p',T().color);document.documentElement.style.setProperty('--hf',`'${T().head}',Georgia,serif`)}
+$('csv').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const n=t.trim().split('\n').length-1;$('csvr').textContent=`Parsed ${Math.max(n,0)} program rows from ${f.name} (not saved in this prototype).`})};
+$('t-demo').onclick=()=>tab('demo');$('t-admin').onclick=()=>tab('admin');
+function tab(t){['demo','admin'].forEach(x=>{$(x).classList.toggle('hide',x!==t);$('t-'+x).setAttribute('aria-pressed',x===t)})}
+applyTenant();an();
+</script></body></html>
